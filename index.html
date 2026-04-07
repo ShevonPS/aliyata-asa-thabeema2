@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aliyata Esa - Final Pro</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        @font-face {
+            font-family: 'AliyaCustomFont';
+            src: url('4u-Asiri.ttf'); 
+        }
+
+        @font-face {
+            font-family: 'SamanthaFont';
+            src: url('4u-Samantha x.ttf'); 
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body.no-scroll { overflow: hidden; height: 100vh; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            text-align: center;
+            background: #050a10;
+            color: white;
+            margin: 0;
+            padding: 10px;
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        body.login-active { background-image: url('background.png'); }
+        body.player-view-active { background-image: url('pattern.jpg'); }
+
+        body.game-active .game-area {
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size: 24px;'><text y='24' x='0'>🖊️</text></svg>") 0 24, crosshair !important;
+        }
+
+        #login-box {
+            background: rgba(10, 25, 41, 0.8);
+            padding: 30px 20px;
+            border-radius: 25px;
+            width: 100%;
+            max-width: 450px;
+            border: 2px solid #0088cc;
+            box-shadow: 0 0 30px rgba(0, 136, 204, 0.4);
+            margin-top: 50px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #login-box h2 { color: #00ccff; font-size: clamp(28px, 8vw, 45px); margin: 0 0 15px 0; text-shadow: 0 0 10px rgba(0,204,255,0.5); }
+        #login-box p { font-size: 16px; margin-bottom: 20px; }
+
+        #game-container { 
+            display: none; 
+            width: 100%; 
+            max-width: 900px; 
+            margin-top: 20px; 
+            background: rgba(0, 0, 0, 0.5); 
+            padding: 20px; 
+            border-radius: 20px; 
+            backdrop-filter: blur(8px);
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-heading {
+            color: #ffff00; 
+            margin: 10px 0 25px 0; 
+            font-family: 'AliyaCustomFont', sans-serif; 
+            font-size: clamp(45px, 13vw, 75px); 
+            font-weight: normal; 
+            line-height: 1.1;
+            letter-spacing: 1px;
+            text-shadow: 3px 3px 10px rgba(0, 0, 0, 1);
+        }
+
+        .btn-style {
+            padding: 15px 40px; 
+            font-family: 'SamanthaFont', sans-serif;
+            font-size: 28px; 
+            font-weight: normal; 
+            cursor: pointer;
+            background: #0088cc; 
+            color: white; 
+            border: none; 
+            border-radius: 50px;
+            box-shadow: 0 5px 0 #005580; 
+            transition: all 0.2s;
+            width: 90%; 
+            max-width: 320px; 
+            margin: 25px 0 10px 0; 
+        }
+
+        #login-btn-eng {
+            font-family: 'Segoe UI', Arial, sans-serif !important;
+            font-weight: bold;
+        }
+
+        .btn-style:active { transform: translateY(3px); box-shadow: 0 2px 0 #005580; }
+        .btn-style:disabled { background: #333; box-shadow: none; color: #888; cursor: not-allowed; }
+
+        .game-area {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 11; 
+            max-width: 800px;
+            margin: 0 auto;
+            border: 10px solid #8d6e63; 
+            background-color: #004d40; 
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.5), 0 10px 30px rgba(0,0,0,0.8);
+            overflow: hidden;
+            border-radius: 5px;
+            touch-action: none;
+        }
+
+        #elephant-container { position: absolute; width: 50%; transition: opacity 0.5s; opacity: 1; display: none; }
+
+        #actual-eye {
+            position: absolute; width: 2.5%; height: 2.5%; background: #ff0000;
+            border-radius: 50%; display: none; z-index: 100; top: 26.9%; left: 26%;
+            box-shadow: 0 0 8px red;
+        }
+
+        .user-mark {
+            position: absolute; 
+    /* Screen එකේ පළල අනුව තිතේ ප්‍රමාණය වෙනස් වේ */
+    width: 0.8%; 
+    height: 0.8%; 
+    /* අවම සහ උපරිම සීමාවන් පාලනය කිරීමට */
+    min-width: 4px;
+    min-height: 4px;
+    max-width: 8px;
+    max-height: 8px;
+    
+    background: #ffff00;
+    border-radius: 50%; 
+    transform: translate(-50%, -50%); 
+    z-index: 95;
+    border: 1px solid black; 
+    box-shadow: 0 0 5px yellow;
+        }
+
+        #result-box {
+            margin: 30px auto; padding: 25px; border-radius: 20px; display: none;
+            background: rgba(0, 0, 0, 0.9); border: 2px solid #00ccff;
+            width: 100%; max-width: 600px; animation: fadeIn 0.5s ease;
+        }
+
+        #res-title, #dist-label {
+            font-family: 'SamanthaFont', sans-serif !important;
+            font-weight: normal;
+        }
+
+        #res-title { font-size: 45px; }
+        #dist-label { font-size: 35px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        input {
+            padding: 15px; border-radius: 12px; width: 90%; margin-bottom: 15px;
+            background: rgba(255,255,255,0.05); color: white; border: 1px solid #0088cc;
+            font-size: 16px; text-align: center; outline: none;
+        }
+
+        .credit-text { font-size: 12px; color: rgba(255, 255, 255, 0.5); margin-top: 5px; font-family: Arial, sans-serif; letter-spacing: 0.5px; }
+
+        .v-key {
+            font-family: monospace; color: #ffff00; background: #001a2e;
+            padding: 15px; margin: 15px 0; word-break: break-all;
+            font-size: 14px; border-radius: 10px; border: 1px dashed #0088cc;
+        }
+
+        .copy-btn {
+            background: #222; font-size: 16px; padding: 12px 30px; border-radius: 10px;
+            border: 1px solid #444; color: white; cursor: pointer; transition: 0.3s;
+        }
+        .copy-btn.copied { background: #00ccff; border-color: white; }
+    </style>
+</head>
+
+<body class="no-scroll login-active"> 
+    
+    <audio id="bg-music" loop>
+        <source src="aurudu.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="login-box">
+        <h2>Find the Elephant's Eye</h2>
+        <p id="login-msg">දිනන්න නම් <span style="color: #ffff00;">0,1,2 හෝ 3px</span> තිබිය යුතුය!</p>
+        <div id="login-inputs">
+            <input type="text" id="p-name" placeholder="Your Name (Ex: Shevon)">
+            <input type="text" id="p-tg" placeholder="Telegram Username (Ex: @shevon_99)">
+            <button id="login-btn-eng" class="btn-style" onclick="initGame()">Login</button>
+        </div>
+        <div class="credit-text">@Created by Shevon Studio</div>
+    </div>
+
+    <div id="game-container">
+        <h2 class="game-heading">🐘w,shg wei ;nuq</h2>
+        
+        <div class="game-area" id="dark-board" onmousedown="handleAction(event)" ontouchstart="handleAction(event)">
+            <div id="elephant-container">
+                <img src="ali_patha.png" style="width:100%" onerror="this.src='https://i.ibb.co/C5fL3vX/elephant-drawing.png'">
+                <div id="actual-eye"></div> 
+            </div>
+        </div>
+        
+        <button id="start-btn" class="btn-style" onclick="startGame()">wms weia n¢uq</button>
+
+        <div id="result-box">
+            <h2 id="res-title"></h2>
+            <p id="dist-info">
+                <span id="dist-label"></span>
+                <span id="dist-val" style="color:#ffff00; font-size: 1.4em; font-family: 'Segoe UI', sans-serif;"></span>
+            </p>
+            <p id="time-info" style="color: #ffffff; font-size: 0.9em; margin: 5px 0; opacity: 0.8;"></p>
+            <p id="tg-info" style="color: #00ccff;"></p>
+            <p id="device-info" style="color: #ff9800; font-size: 1.1em;"></p>
+            <div class="v-key" id="v-key-text"></div>
+            <button id="copy-btn-id" class="copy-btn" onclick="copyToClipboard()">Copy Code 📋</button>
+        </div>
+    </div>
+
+    <script>
+        // --- SECURITY: BLOCK INSPECT & RIGHT CLICK ---
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.onkeydown = function(e) {
+            if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 'I'.charCodeAt(0) || e.keyCode == 'J'.charCodeAt(0) || e.keyCode == 'C'.charCodeAt(0))) || (e.ctrlKey && e.keyCode == 'U'.charCodeAt(0))) {
+                return false;
+            }
+        };
+
+        let gameStarted = false;
+        let pName, pTG;
+
+        // --- FIXED INCOGNITO DETECTION ---
+        async function detectIncognito() {
+            // 1. Local file එකකින් run කරනවා නම් check එක skip කරනවා
+            if (window.location.protocol === 'file:') {
+                console.log("Running locally, skipping incognito check.");
+                return; 
+            }
+
+            // 2. Chrome/Edge/Brave check
+            const fs = window.RequestFileSystem || window.webkitRequestFileSystem;
+            if (fs) {
+                fs(window.TEMPORARY, 100, 
+                    () => { /* Normal Tab */ }, 
+                    () => { blockAccess(); } 
+                );
+            }
+
+            // 3. Storage Quota check (Mobile/Safari)
+            if ('storage' in navigator && 'estimate' in navigator.storage) {
+                const {quota} = await navigator.storage.estimate();
+                if (quota < 10485760) { // 10MB වලට වඩා අඩු නම් block
+                    blockAccess();
+                }
+            }
+        }
+
+        function blockAccess() {
+            document.getElementById('login-msg').innerHTML = "<b style='color:red; font-size:18px;'>Incognito Mode Detected!</b><br>වංචාවන් වැළැක්වීම සඳහා Incognito Tab භාවිතා කළ නොහැක. කරුණාකර සාමාන්‍ය Tab එකකින් පිවිසෙන්න.";
+            document.getElementById('login-inputs').style.display = 'none';
+        }
+
+        window.onload = function() {
+            detectIncognito();
+            // Block කරපු data තියෙනවා නම් විතරක් පෙන්වන්න
+            if(localStorage.getItem('ali_blocked') || localStorage.getItem('ghost_id')) {
+                showBlockedUI();
+            }
+        };
+
+        function showBlockedUI() {
+            document.getElementById('login-msg').innerHTML = "<b style='color:red;'>You can't log. You blocked!</b><br>ඔබ දැනටමත් මෙම තරගයට සහභාගී වී ඇත. එක් අයෙකුට එක් අවස්ථාවක් පමණි.";
+            document.getElementById('login-inputs').style.display = 'none';
+        }
+
+        function getDeviceType() {
+            const ua = navigator.userAgent;
+            if (/(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua)) return "📱 Tablet";
+            if (/Mobile|iP(hone|od)|Android|BlackBerry|IEMobile/.test(ua)) return "📱 Mobile";
+            return "💻 Desktop / PC";
+        }
+
+        function initGame() {
+            pName = document.getElementById('p-name').value.trim();
+            pTG = document.getElementById('p-tg').value.trim();
+            
+            const fingerPrint = btoa(navigator.userAgent + screen.width + navigator.colorDepth + navigator.hardwareConcurrency).substring(0, 16);
+
+            if (!pName || !pTG) { alert("you should fill all details!"); return; }
+            if (!pTG.startsWith('@')) { alert("Please start your telegram username with '@' (Ex: @shevon99)"); return; }
+            
+            if (localStorage.getItem('ali_user_' + pTG.toLowerCase()) || localStorage.getItem('ghost_' + fingerPrint)) { 
+                showBlockedUI(); 
+                return; 
+            }
+
+            localStorage.setItem('ghost_id', fingerPrint);
+
+            document.getElementById('bg-music').play().catch(e => {});
+            document.body.classList.remove('no-scroll', 'login-active'); 
+            document.body.classList.add('player-view-active');
+            document.getElementById('login-box').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+
+            const container = document.getElementById('elephant-container');
+            container.style.top = '25%'; 
+            container.style.left = '30%';
+            container.style.display = 'block'; 
+        }
+
+        function startGame() {
+            document.querySelectorAll('.user-mark').forEach(m => m.remove());
+            document.getElementById('result-box').style.display = 'none';
+            
+            const container = document.getElementById('elephant-container');
+            container.style.display = 'none'; 
+            
+            container.style.top = (Math.floor(Math.random() * 40) + 10) + '%';
+            container.style.left = (Math.floor(Math.random() * 40) + 10) + '%';
+            
+            gameStarted = true;
+            document.body.classList.add('game-active');
+            
+            document.getElementById('start-btn').innerText = "wei ;nkak";
+            document.getElementById('start-btn').disabled = true;
+        }
+
+        function handleAction(e) {
+            if (!gameStarted) return;
+            e.preventDefault();
+            const rect = document.getElementById('dark-board').getBoundingClientRect();
+            let x = (e.type === 'touchstart' ? e.touches[0].clientX : e.clientX) - rect.left;
+            let y = (e.type === 'touchstart' ? e.touches[0].clientY : e.clientY) - rect.top;
+            placeEye(x, y);
+        }
+
+        function placeEye(x, y) {
+            const board = document.getElementById('dark-board');
+            const container = document.getElementById('elephant-container');
+            const eyeElement = document.getElementById('actual-eye');
+
+            const mark = document.createElement('div');
+            mark.className = 'user-mark';
+            mark.style.left = x + 'px'; 
+            mark.style.top = y + 'px';
+            board.appendChild(mark);
+
+            container.style.display = 'block';
+            eyeElement.style.display = 'block';
+
+            const eyeXInBoard = container.offsetLeft + eyeElement.offsetLeft + (eyeElement.offsetWidth / 2);
+            const eyeYInBoard = container.offsetTop + eyeElement.offsetTop + (eyeElement.offsetHeight / 2);
+
+            const dx = x - eyeXInBoard;
+            const dy = y - eyeYInBoard;
+            const dist = Math.round(Math.sqrt(dx * dx + dy * dy));
+
+            localStorage.setItem('ali_blocked', 'true');
+            localStorage.setItem('ali_user_' + pTG.toLowerCase(), 'true');
+            const fingerPrint = btoa(navigator.userAgent + screen.width + navigator.colorDepth + navigator.hardwareConcurrency).substring(0, 16);
+            localStorage.setItem('ghost_' + fingerPrint, 'true');
+
+            setTimeout(() => showResult(dist), 600);
+            gameStarted = false;
+            document.body.classList.remove('game-active');
+        }
+
+        function showResult(dist) {
+            const box = document.getElementById('result-box');
+            box.style.display = 'block';
+            const title = document.getElementById('res-title');
+            
+            const now = new Date();
+            const fullDateTime = `${now.toLocaleDateString()} | ${now.toLocaleTimeString()}`;
+
+            if (dist < 4) { 
+                title.innerText = "🏆 úYsIaGhs";
+                title.style.color = "#00ff00";
+                confetti({ particleCount: 200, spread: 70, origin: { y: 0.8 } });
+            } else {
+                title.innerText = "🛑 W;aidyh wid¾:lhs";
+                title.style.color = "#ff4444";
+            }
+            
+            document.getElementById('dist-label').innerText = "ÿr ";
+            document.getElementById('dist-val').innerText = `${dist}px`;
+            document.getElementById('time-info').innerText = `Played at: ${fullDateTime}`;
+            document.getElementById('tg-info').innerText = `Player: ${pName} (${pTG})`;
+            document.getElementById('device-info').innerText = `Device: ${getDeviceType()}`;
+            
+            const rawData = `VERIFIED|${pName}|${pTG}|${dist}|${fullDateTime}|${getDeviceType()}`;
+            document.getElementById('v-key-text').innerText = btoa(unescape(encodeURIComponent(rawData)));
+            
+            document.getElementById('start-btn').innerText = "Tnf.a jdrh wjika"; 
+            document.getElementById('start-btn').disabled = true;
+            box.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function copyToClipboard() {
+            const code = document.getElementById('v-key-text').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                const btn = document.getElementById('copy-btn-id');
+                btn.innerText = "Copied! ✅";
+                btn.classList.add('copied');
+                setTimeout(() => { btn.innerText = "Copy Code 📋"; btn.classList.remove('copied'); }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
